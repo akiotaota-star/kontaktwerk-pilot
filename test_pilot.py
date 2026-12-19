@@ -16,6 +16,10 @@ class Offline(unittest.TestCase):
             self.assertFalse(engine.extract(s,'901')['contactMatches'])
     def test_wrong_owner(self):
         self.assertFalse(engine.extract(sample.replace('for Demo','for Other'),'901')['ownerMatches'])
+    def test_no_follow_up(self):
+        page=sample.replace('2027-01-12','off').replace('Register Follow Up (51)','in contact (10)')
+        f=engine.extract(page,'901')
+        self.assertEqual((f['date'],f['status']),('off','in contact (10)'))
     def test_bad_pages(self):
         for s in ['Sign in',sample.replace(' Open',' Sent'),sample.replace('2027-01-12','2027-02-31')]:
             with self.assertRaises(ValueError):engine.extract(s,'901')

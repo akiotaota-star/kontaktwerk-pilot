@@ -19,8 +19,11 @@ def decision(steps,op,a,tree,lock,cfg):
     if act=="type" and set(a)<={"tabId","text","action","action_summary"} and last.get("action")=="key" and a.get("text")==cfg["body"]:return ""
     if act=="left_click" and line.startswith('button "Save draft" [') and set(a)<={"ref","action","action_summary","tabId"}:
         if not any(t=="type" and p.get("text")==cfg["body"] for t,p in [(x.get("action"),x)for x in interactions]):return "No approved body"
-        if 'combobox "keep as it is"' not in tree or 'combobox "keep (now: Register Follow Up (51))"' not in tree:return "Verify keep choices via interactive read_page"
-        if not (cfg["subject"] in inputs and any(v in inputs for v in (0,"0","— no template / own text —"))):return "Missing subject or template"
+        stage=cfg.get('status','Register Follow Up (51)')
+        if stage not in ('Register Follow Up (51)','in contact (10)'):return 'Unsupported stage'
+        if 'combobox "keep as it is"' not in tree or ('combobox "keep (now: '+stage+')"') not in tree:return "Verify keep choices via interactive read_page"
+        own=any('combobox "— no template / own text —"' in v and 'Remove '+cfg['email'] in v for t,p,v in steps if t=='read_page')
+        if not (cfg["subject"] in inputs and (own or any(v in inputs for v in (0,"0","— no template / own text —")))):return "Missing subject or template"
         if not any(t=="computer" and p.get("action")=="screenshot" for t,p,v in steps[next(i for i,(t,p,v) in enumerate(steps) if t=="computer" and p.get("action")=="type")+1:]):return "Screenshot needed"
         with lock.open("x")as f:f.write("Save attempted. Confirm in CPX before any further work.")
         return ""

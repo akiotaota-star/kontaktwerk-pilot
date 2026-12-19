@@ -11,17 +11,17 @@ config=plistlib.loads(file.read_bytes()) if file.exists() else defaults()
 def check_storage():
     root=Path(config["workspace"])
     if not root.is_absolute() or root.resolve()!=root or not os.access(root,os.W_OK):
-        raise ValueError("Arbeitsordner prüfen")
+        raise ValueError("Check working folder")
     if config.get("external"):
         vol=Path(config["external"])
         mount=Path(config["mount"])
         disk=plistlib.loads(subprocess.check_output(["diskutil","info","-plist",str(vol)]))
         images=plistlib.loads(subprocess.check_output(["hdiutil","info","-plist"]))["images"]
         if not (disk["VolumeUUID"]==config["uuid"] and disk["Writable"] and not disk["Internal"] and disk["MountPoint"]==str(vol) and root.is_relative_to(mount) and root.stat().st_dev==mount.stat().st_dev and any(Path(i["image-path"]).resolve(strict=True).is_relative_to(vol) and any(t.get("mount-point")==str(mount) for t in i["system-entities"]) for i in images)):
-            raise ValueError("Externes Volume prüfen")
+            raise ValueError("Check external volume")
     for d in ["work","work/desktop18","work/auto18","work/desktop18/tmp","work/desktop18/cache"]:
         p=root/d
         if p.resolve()!=p or p.parent.stat().st_dev!=root.stat().st_dev:
-            raise ValueError("Arbeitsordner prüfen")
+            raise ValueError("Check working folder")
         p.mkdir(mode=0o700,exist_ok=True)
-        if p.stat().st_dev!=root.stat().st_dev:raise ValueError("Volume prüfen")
+        if p.stat().st_dev!=root.stat().st_dev:raise ValueError("Check volume")
