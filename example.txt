@@ -1,0 +1,26 @@
+Mail draft #901 Open
+
+To Example Studio (CRM #90001) · prepared by Operator on 18.12.2026 12:14 · for Demo
+
+Use template
+To
+office@example.invalid
+CONTACT
+×
+Subject
+You have no CRM signature set. The mail goes out without one.
+
+Contact
+Name
+Example Studio
+E-mail
+office@example.invalid
+Status
+Register Follow Up (51)
+Follow-up
+2027-01-12
+Owner
+Demo
+Publisher
+#90002
+Mails sent to this contact

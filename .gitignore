@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/Pilot.swift
+!/example.txt
+!/auto.py
+!/build.py
+!/editor.py
+!/engine.py
+!/pilot.py
+!/receipt.py
+!/run.py
+!/settings.py
+!/test_pilot.py
+!/trim.py
