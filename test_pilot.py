@@ -37,4 +37,19 @@ class Offline(unittest.TestCase):
         self.assertEqual(usage({'modelUsage':{engine.model:dict(inputTokens=2,outputTokens=3,cacheCreationInputTokens=4,cacheReadInputTokens=5)}}),14)
     def test_no_default_connection(self):
         self.assertFalse(engine.config['browser'] or engine.config['drafts'])
+    def test_read_scope(self):
+        import narrow
+        args=narrow.options()
+        self.assertEqual(args[1],args[3])
+        self.assertEqual(set(args[1].split(',')),{narrow.PREFIX+t for t in ('tabs_context_mcp','tabs_create_mcp','navigate','get_page_text')})
+        self.assertIn(narrow.PREFIX+'computer',args[5].split(','))
+    def test_edit_scope(self):
+        import narrow
+        args=narrow.options(edit=True)
+        allowed,denied=[set(args[i].split(',')) for i in (1,5)]
+        self.assertEqual(len(allowed),7)
+        self.assertFalse(allowed & denied)
+        self.assertEqual(allowed|denied,{narrow.PREFIX+t for t in narrow.CATALOG})
+        for tool in ('javascript_tool','browser_batch','file_upload'):
+            self.assertIn(narrow.PREFIX+tool,denied)
 if __name__=='__main__':unittest.main()

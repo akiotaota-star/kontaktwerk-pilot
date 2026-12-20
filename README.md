@@ -40,3 +40,9 @@ Browser mode is off in the public build. An authorized operator can pass a priva
 The adapter depends on the CRM layout. It uses accessibility references for controls and a screenshot-guided coordinate for the rich text editor. Test on a staging account before enabling writes. Browser hooks are application safeguards, not server permissions. Inspect the saved body, signature, recipient, status and date manually before any later action. Local audit streams may contain customer data. Follow your organization's retention rules.
 
 Only source and fictional demo data are included. The team must supply its own authorized deployment settings.
+
+## Browser context
+
+Read-only checks request four Chrome MCP tools for tab selection, tab creation, navigation and page text. The local hook returns selected fields to Sonnet. Draft editing adds interactive page reading, form input and computer controls. The launcher explicitly excludes other known Chrome tools to reduce repeated context. Keep the action hooks enabled and review the catalog when upgrading the extension.
+
+The editor checks the settings using named controls and keeps visual checks of the editor, typed text and saved draft. Measure read-only checks separately from draft creation. Include cache reads and writes in context totals and record elapsed time separately.
