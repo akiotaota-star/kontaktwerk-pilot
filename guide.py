@@ -25,7 +25,7 @@ def observe(p):
   for k,pattern in {'draft':'[1-9][0-9]{0,8}','crm':'[1-9][0-9]{0,8}','owner':r'[\w .-]{1,60}','date':r'off|\d{4}-\d{2}-\d{2}','status':r'[\w .()/+-]{1,65}'}.items():
    if not re.fullmatch(pattern,o[k]):raise ValueError
   if type(o['signatureMissing'])!=bool or type(o['tokens'])!=int:raise ValueError
-  return dict(mode='guide',age_seconds=int(age),**{k:o[k] for k in ('draft','crm','owner','date','status','contactMatches','signatureMissing','tokens','open')})
+  return dict(mode='guide',age_seconds=int(age),model=o.get('model','unknown'),**{k:o[k] for k in ('draft','crm','owner','date','status','contactMatches','signatureMissing','tokens','open')})
  except (OSError,ValueError,TypeError,KeyError):
   return dict(mode='guide',hold='No fresh check. In Kontaktwerk Pilot select Live in CPX and run Freefall Guide.')
 class Pilot:
@@ -93,7 +93,7 @@ async def serve():
  if [t.name for t in await server.list_tools()]!=['freefall_observe']:raise SystemExit(2)
  @server.tool()
  async def pilot_refresh(draft:str,crm:str,owner:str)->dict:
-  """Run one read-only Sonnet 5.5 browser check for a Pilot-saved draft on explicit request. Never send or edit. Pass IDs as strings."""
+  """Run one read-only Sonnet browser check for a Pilot-saved draft on explicit request. Never send or edit. Pass IDs as strings."""
   return await refresh(draft,crm,owner)
  @server.tool()
  async def pilot_followup(crm:str)->dict:

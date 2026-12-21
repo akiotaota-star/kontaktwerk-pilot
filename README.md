@@ -15,7 +15,7 @@ python3.12 -B install.py "../Pilot Demo"
 open "../Pilot Demo/Kontaktwerk Pilot.app"
 ```
 
-Open **Kontaktwerk Guide** inside the installation in Claude Desktop → Code → Local. Select Sonnet 5.5. Review the project-scoped MCP launcher when prompted. Ask Claude to use `freefall_observe`. A new demo correctly reports no fresh live check. To see the offline fixture choose Manual check → Local → Load example.
+Open **Kontaktwerk Guide** inside the installation in Claude Desktop → Code → Local. Use Sonnet (automatic version). Review the project-scoped MCP launcher when prompted. Ask Claude to use `freefall_observe`. A new demo correctly reports no fresh live check. To see the offline fixture choose Manual check → Local → Load example.
 
 ### Private team setup
 
@@ -68,7 +68,7 @@ Choose **Load example**. The synthetic example has owner Demo, case 90001 and dr
 | Live in CPX | Read the selected draft through Claude in Chrome | Private configuration required |
 | Draft | Compose an English follow-up, check the case and open drafts, save once and read back | Private configuration and reviewed profile required |
 
-For a compact test, sign into Claude Code and ensure the `claude` executable is on PATH **when building**. Copy example.txt to the clipboard, select Compact and click Check now. The configured model is `claude-sonnet-5-5`. Claude usage and billing depend on the local account. There is no Codex runtime or OpenAI API client. Switching modes does not start a batch.
+For a compact test, sign into Claude Code and ensure the `claude` executable is on PATH **when building**. Copy example.txt to the clipboard, select Compact and click Check now. Pilot requests `--model sonnet` on each new run. Claude Code resolves this rolling alias for your account and provider. Keep Claude Code current and restart older sessions after an upgrade. No automatic fallback to Haiku or Opus is configured. The Activity panel shows the verified model ID after a successful check. Claude usage and billing depend on the local account. There is no Codex runtime or OpenAI API client. Switching modes does not start a batch.
 
 ## Private deployment
 

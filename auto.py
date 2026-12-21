@@ -7,8 +7,8 @@ def fingerprint(s):
     h=s.split('CRM #',1)[-1].split('In 3 days')[0]
     return hashlib.sha256(re.sub(r'\d+ (?:minutes?|hours?|days?) ago| in \d+ days','',h+t).encode()).hexdigest()
 def usage(d):
-    if list(d['modelUsage'])!=[model]:raise ValueError('Check model')
-    return sum(d['modelUsage'][model][k]for k in ['inputTokens','cacheReadInputTokens','cacheCreationInputTokens','outputTokens'])
+    _,stats=measured(d)
+    return sum(stats[k]for k in ['inputTokens','cacheReadInputTokens','cacheCreationInputTokens','outputTokens'])
 def create(owner,case):
     if home.resolve()!=home or home.stat().st_dev!=work.stat().st_dev:raise ValueError('Check project')
     cfg=json.loads((home/'profiles.json').read_text()).get(case) if (home/'profiles.json').exists() else None
@@ -34,7 +34,7 @@ def create(owner,case):
     def launch(args,out):
         nonlocal proc
         with open(out,'x') as f,open(out+'.err','x')as err:
-            proc=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=f,stderr=err,start_new_session=True)
+            proc=subprocess.Popen(args,env=session_env(),stdin=subprocess.DEVNULL,stdout=f,stderr=err,start_new_session=True)
             count=0;begin=time.time()
             while proc.poll() is None:
                 if time.time()-begin>180:stop()
@@ -73,6 +73,6 @@ Body until end:
     if not (facts['ownerMatches'] and facts['owner']==owner and facts['crm']==case and facts['contactMatches']):raise ValueError('Record match failed')
     from receipt import store_result
     store_result(facts,n,tokens,d['duration_ms']+result['duration_ms'])
-    report('Draft creation',owner,case,'Open draft verified',done=True,draft=n,followup=facts['date'],status=facts['status'],tokens=tokens,ms=d['duration_ms']+result['duration_ms'],decision='Saved without sending')
+    report('Draft creation',owner,case,'Open draft verified',done=True,model=measured(result)[0],draft=n,followup=facts['date'],status=facts['status'],tokens=tokens,ms=d['duration_ms']+result['duration_ms'],decision='Saved without sending')
     emit('DRAFT|'+n)
     finish(facts,n,owner,case,tokens,d['duration_ms']+result['duration_ms'],'Live')

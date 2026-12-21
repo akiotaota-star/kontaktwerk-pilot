@@ -57,6 +57,8 @@ def install():
     project.mkdir()
     for name in ('guide.py','followup.py','smoke.py'):shutil.copyfile(src/name,lib/name)
     shutil.copyfile(src/'GUIDE.md',project/'CLAUDE.md')
+    (project/'.claude').mkdir()
+    (project/'.claude/settings.json').write_text(json.dumps({'model':'sonnet'}))
     runtime=dict(command=sys.executable,args=['-I','-B',str(lib/'guide.py')])
     (project/'.mcp.json').write_text(json.dumps({'mcpServers':{'pilot-guide':runtime}},indent=2))
     run(sys.executable,'-I','-B',lib/'smoke.py',cwd=lib)

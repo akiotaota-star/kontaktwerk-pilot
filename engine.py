@@ -6,7 +6,7 @@ from settings import config, check_storage
 root=Path(config['workspace'])
 work=root/'work/desktop18'
 cli=config['claude']
-model='claude-sonnet-5-5'
+from sonnet import model, measured, session_env
 url=config['base']+'crm-drafts&id='
 def emit(s): print(s,flush=True)
 def extract(s,num):
@@ -101,10 +101,10 @@ def run(mode,n,owner,case):
         if mode=='baseline':brief=text
         args+=['--tools','','--system-prompt',task]
         prompt=brief
-    emit('Sonnet 5.5 checking')
+    emit('Sonnet checking')
     with open('input','w+')as inp,open('out','w')as out,open('err','w')as err:
         inp.write(prompt);inp.seek(0)
-        proc=subprocess.Popen(args,stdin=inp,stdout=out,stderr=err,start_new_session=True)
+        proc=subprocess.Popen(args,env=session_env(),stdin=inp,stdout=out,stderr=err,start_new_session=True)
         Path('input').unlink()
         def stop(*unused):
             Path('STOP').touch()
@@ -120,10 +120,9 @@ def run(mode,n,owner,case):
             time.sleep(.15)
     try:d=json.loads(Path('out').read_text())
     except Exception:raise ValueError('Check Claude Code')
-    if list(d.get('modelUsage',{}))!=[model]:raise ValueError('Sonnet 5.5 not confirmed')
-    m=d['modelUsage'][model];v=[m[k]for k in ['inputTokens','cacheCreationInputTokens','cacheReadInputTokens','outputTokens']]
+    actual,m=measured(d);v=[m[k]for k in ['inputTokens','cacheCreationInputTokens','cacheReadInputTokens','outputTokens']]
     result=d.get('result','').strip()
-    Path('usage.json').write_text(json.dumps(dict(mode=mode,usage=v,ms=d['duration_ms'],answer=result[:190],error=d['is_error'])))
+    Path('usage.json').write_text(json.dumps(dict(mode=mode,model=actual,usage=v,ms=d['duration_ms'],answer=result[:190],error=d['is_error'])))
     Path('out').unlink()
     if Path('issue').exists():raise ValueError(Path('issue').read_text())
     if not Path('facts.json').exists() or d['is_error']:raise ValueError('No confirmed data. Check CPX login.')
@@ -132,12 +131,12 @@ def run(mode,n,owner,case):
     if vals!=[n,case,owner,facts['date'],'MATCH']:raise ValueError('Sonnet reports review needed. No clear match.')
     if mode=='live' and config.get('guide') and facts['open'] and facts['ownerMatches'] and facts['contactMatches'] and (facts['draft'],facts['owner'],facts['crm'])==(n,owner,case):
         card={k:facts[k] for k in ('draft','crm','owner','date','status','contactMatches','signatureMissing')}
-        card.update(checked=time.time(),tokens=sum(v),source='Pilot live check',open=True)
+        card.update(model=actual,checked=time.time(),tokens=sum(v),source='Pilot live check',open=True)
         dst=work/'guide-state.json'
         tmp=work/('guide-'+uuid.uuid4().hex)
         with tmp.open('x') as out:json.dump(card,out)
         tmp.replace(dst)
-        report('Draft check',owner,case,'Open draft verified',done=True,draft=n,followup=facts['date'],status=facts['status'],tokens=sum(v),ms=d['duration_ms'],decision='Contact and owner match')
+        report('Draft check',owner,case,'Open draft verified',done=True,model=actual,draft=n,followup=facts['date'],status=facts['status'],tokens=sum(v),ms=d['duration_ms'],decision='Contact and owner match')
     finish(facts,n,owner,case,sum(v),d['duration_ms'],'Live' if mode=='live' else 'Text')
 def finish(f,n,owner,case,total,ms,label):
     if not (f['contactMatches'] and f['ownerMatches'] and f['crm']==case and f['owner']==owner and f['draft']==n):raise ValueError('Contact or owner differs')

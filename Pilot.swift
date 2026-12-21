@@ -137,7 +137,7 @@ final class Model:ObservableObject {
 struct Activity:Decodable {
     let owner,crm,phase,kind:String
     let at:Double
-    var draft,publisher,status,followup,decision:String?
+    var draft,publisher,status,followup,decision,model:String?
     var tokens,ms,step,total:Int?
     var done:Bool?
 }
@@ -180,7 +180,7 @@ struct Monitor:View {
             HStack{tile("Tokens incl. cache",item?.tokens?.formatted() ?? "—");tile("Model time",item?.ms.map{String(format:"%.1f s",Double($0)/1000)} ?? "—")}
             Spacer(minLength:0)
             HStack{
-                Text("Updates during checks only").font(.caption).foregroundColor(.secondary)
+                Text(item?.model ?? "Updates during checks only").font(.caption).foregroundColor(.secondary)
                 Spacer()
                 if let a=item,Int(a.crm) != nil,settings["browser"] as? Bool == true {
                     Button("Open record ↗"){if let u=URL(string:endpoint+"crm-details-new&id="+a.crm){NSWorkspace.shared.open(u)}}
@@ -206,7 +206,7 @@ struct Desk:View {
                 Image(systemName:"scope").font(.title2).foregroundColor(.mint)
                 VStack(alignment:.leading,spacing:3){
                     Text(m.mini ? (tracking ? "Activity monitor" : m.last) : "Kontaktwerk  /  Pilot").font(.headline).lineLimit(1)
-                    Text(m.mini ? m.source : "SONNET 5.5    ·    SENDING LOCKED").font(.system(size:10,weight:.medium)).tracking(1).foregroundColor(.mint)
+                    Text(m.mini ? m.source : "SONNET AUTO    ·    SENDING LOCKED").font(.system(size:10,weight:.medium)).tracking(1).foregroundColor(.mint)
                 }
                 Spacer()
                 if m.busy {Button("Stop"){m.cancel()}.keyboardShortcut(.cancelAction).tint(.red).buttonStyle(.borderedProminent)}

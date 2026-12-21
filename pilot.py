@@ -57,6 +57,8 @@ def hook(name):
     event=json.load(sys.stdin)
     cfg=json.loads((base/(name+".cfg")).read_text())
     stream=[json.loads(line) for line in (base/(name+".jsonl")).read_text().splitlines() if line.endswith("}")]
+    from sonnet import verify_actions
+    verify_actions(stream)
     why=policy(stream,event["tool_name"],event["tool_input"],cfg,Path(cfg["lock"]))
     with (base/(name+".audit")).open("a")as f:
         f.write(json.dumps([time.time(),event["tool_name"].split("__")[-1],event["tool_input"].get("action"),why])+"\n")
