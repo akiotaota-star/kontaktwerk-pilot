@@ -1,4 +1,4 @@
-"""Private Freefall MCP adapter. Read-only browser access through Pilot."""
+"""Private Freefall MCP adapter. Scoped browser access through Pilot."""
 import asyncio,io,json,time,os,sys,re
 from pathlib import Path
 here=Path(__file__).resolve().parent
@@ -99,5 +99,18 @@ async def serve():
  async def pilot_followup(crm:str)->dict:
   """Read one visible entry in the configured manager's follow-up list and verify the owner. Pass a numeric CRM ID as a string. No edits or sends."""
   return await review(crm)
+ @server.tool()
+ async def pilot_contact(key:str)->dict:
+  """Run one locally approved contact plan. Requires explicit permission. No sending. No automatic retries."""
+  import pwd
+  check_storage()
+  if not re.fullmatch('[a-zA-Z0-9_-]{8,15}',key):return {'hold':'Invalid approval key'}
+  env={k:os.environ[k] for k in ('TMPDIR','TMP','TEMP','XDG_CACHE_HOME','USER','LANG') if k in os.environ}
+  env.update(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=pwd.getpwuid(os.getuid()).pw_dir)
+  script=root/'Kontaktwerk Pilot.app/Contents/Resources/lifecycle.py'
+  proc=await asyncio.create_subprocess_exec('/usr/bin/python3','-E','-s','-B',str(script),key,cwd=here,env=env,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+  out,_=await proc.communicate()
+  if proc.returncode:return {'hold':'Check approval, monitor and saved CRM state before retrying'}
+  return json.loads(out)
  await server.run_stdio_async()
 if __name__=='__main__':asyncio.run(serve())

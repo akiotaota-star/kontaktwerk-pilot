@@ -137,12 +137,32 @@ final class Model:ObservableObject {
 struct Activity:Decodable {
     let owner,crm,phase,kind:String
     let at:Double
-    var draft,publisher,status,followup,decision,model:String?
+    var draft,publisher,status,followup,decision,model,history:String?
     var tokens,ms,step,total:Int?
     var done:Bool?
 }
 struct Monitor:View {
     @ObservedObject var m:Model
+    @State private var confirmTest=false
+    @State private var testRunning=false
+    @State private var testError=false
+    var manager:String {settings["test_owner"] as? String ?? settings["owner"] as? String ?? "—"}
+    func test(){
+        let proc=Process()
+        proc.executableURL=URL(fileURLWithPath:"/usr/bin/python3")
+        proc.arguments=["-E","-s","-B",resources.appendingPathComponent("lifecycle.py").path,"--simulate"]
+        proc.currentDirectoryURL=resources
+        var env=ProcessInfo.processInfo.environment
+        for key in ["TMPDIR","TMP","TEMP","CLAUDE_CODE_TMPDIR"] {env[key]=workspace+"/work/desktop18/tmp"}
+        env["XDG_CACHE_HOME"]=workspace+"/work/desktop18/cache"
+        proc.environment=env
+        testRunning=true
+        proc.terminationHandler={ p in DispatchQueue.main.async {
+            testRunning=false
+            testError=p.terminationStatus != 0
+        }}
+        do {try proc.run()} catch {testRunning=false;testError=true}
+    }
     @State private var item:Activity?
     @State private var now=Date()
     let timer=Timer.publish(every:0.6,on:.main,in:.common).autoconnect()
@@ -164,11 +184,11 @@ struct Monitor:View {
         VStack(alignment:.leading,spacing:19){
             HStack{
                 Circle().fill(active ? Color.green : held ? Color.orange : Color.gray).frame(width:9,height:9)
-                Text(active ? "LIVE ACTIVITY" : item == nil ? "WAITING FOR CLAUDE" : item?.done == true ? "LAST CHECK" : "NO RECENT UPDATE").font(.caption.bold()).tracking(1)
+                Text(active ? "PILOT 2.0   /   LIVE" : item == nil ? "WAITING FOR CLAUDE" : item?.done == true ? "LAST CHECK" : "NO RECENT UPDATE").font(.caption.bold()).tracking(1)
                 Spacer()
                 if let a=item {Text(Date(timeIntervalSince1970:a.at),format:.dateTime.day().month().hour().minute().second()).font(.caption.monospacedDigit())}
             }
-            HStack{tile("Account manager",item?.owner ?? "—");tile("CRM record",item?.crm ?? "—");tile("Draft",item?.draft.map{"#"+$0} ?? "—")}
+            HStack{tile("Account manager",item?.owner ?? "—");tile("CRM record",item?.crm ?? "—");if let log=item?.history {tile("Verified log",log)} else {tile("Draft",item?.draft.map{"#"+$0} ?? "—")}}
             VStack(alignment:.leading,spacing:12){
                 Text(item?.publisher ?? item?.kind ?? "Follow a review").font(.title2.bold()).lineLimit(1)
                 Text(item?.phase ?? "Start a live check in Claude Code or Pilot.").font(.callout)
@@ -178,6 +198,15 @@ struct Monitor:View {
                 HStack{tile("CRM status",item?.status ?? "—");tile("Follow-up",item?.followup ?? "—")}
             }.padding(17).frame(maxWidth:.infinity,alignment:.leading).background(teal.opacity(0.08)).cornerRadius(14)
             HStack{tile("Tokens incl. cache",item?.tokens?.formatted() ?? "—");tile("Model time",item?.ms.map{String(format:"%.1f s",Double($0)/1000)} ?? "—")}
+            if settings["browser"] as? Bool == true && (settings["manager_id"] != nil || settings["test_id"] != nil) {
+                Button(testRunning ? "Running simulation…" : "New CRM test…"){confirmTest=true}
+                    .disabled(active || testRunning || m.busy)
+                    .alert("Create a real test record?",isPresented:$confirmTest){
+                        Button("Cancel",role:.cancel){}
+                        Button("Create test and log both stages"){test()}
+                    } message:{Text("Owner · "+manager+"\nCreates one permanent TEST record with no email address. Saves simulated First and Second Contact notes and updates both statuses. No email or reminder.")}
+                    .alert("Test stopped. Check the CRM before repeating.",isPresented:$testError){Button("OK"){}}
+            }
             Spacer(minLength:0)
             HStack{
                 Text(item?.model ?? "Updates during checks only").font(.caption).foregroundColor(.secondary)

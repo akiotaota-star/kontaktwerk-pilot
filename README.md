@@ -1,4 +1,4 @@
-# Kontaktwerk Pilot
+# Kontaktwerk Pilot 2.0
 
 A macOS panel for reviewing CRM email drafts with local checks and Claude Code. The interface is English. The optional draft writer handles English follow-ups for previously reviewed contacts. There is no send command or scheduled worker.
 
@@ -45,6 +45,45 @@ The check requires both the selected manager and an exact list link, then a matc
 
 Keep the installation private. Operational logs and receipts live under work. Optional record_review sends browser snapshots to the configured Claude session and retains the review stream locally, which can include other contacts. Leave it off unless recording is authorized. The five-minute draft card is separate from list reviews. Use pilot_refresh only for a locally saved draft with a matching receipt. Read-only installations can use the manual live check for a known draft. See GUIDE.md for tool behavior.
 
+
+## Version 2.0 • Contact workflow
+
+Each manager uses a separate private configuration and their own signed-in company browser. Keep the manager ID, name and owner email together. The Activity panel displays the active run, verified log count, status and follow-up. A completed run is a snapshot. Click **Open record** to check the CRM directly.
+
+**New CRM test…** creates a real, persistent test record. Confirm the displayed manager before continuing. Pilot sets an empty recipient and disables reminders. Sonnet saves one contact, then two simulation notes with status 1 and 2. Pilot reopens the record after each save. The notes explicitly state that no mail went out. Exclude TEST records from reporting and outreach. No deletion, sending or Gmail permission is part of this test.
+
+For a Claude Code run, the operator can instead create a private file `work/desktop18/approved-DemoRun001.json` in the installation with permissions 0600. Use a fresh unique key and your own manager ID.
+
+```json
+{"action":"simulate","manager":"123"}
+```
+
+Ask Claude to run `pilot_contact` once with key `DemoRun001` within 30 minutes. Use either the button or the tool for one test. Each key is consumed once. If a browser action fails, check the last saved record and history before proceeding. An interrupted save can have succeeded. Never start a second test to repair the first. To stop further actions, place a file called STOP inside the active work/desktop18/contact-KEY directory. This cannot cancel a save already in flight.
+
+Local activity, page evidence and Claude streams may contain private CRM data. Limit access and retain only as needed. Browser actions are restricted to a new tab and the next expected operation. The JavaScript fallback selects a visible No option and verifies the form values. No generic JavaScript command is available through the Guide.
+
+
+### Reviewed publisher operations • preview
+
+These paths have offline coverage only. Keep them disabled until validated in a sandbox. The separate private flag `contact_writes` must be true. Never grant a blanket permission to log outreach. Prepare exactly one reviewed file per operation with an 8–15 character key using letters, numbers, underscores or hyphens. The manager must match your profile. The operator is responsible for matching the evidence, checking duplicates and ensuring the correct browser login. A draft is never proof of contact.
+
+- Create requires a duplicate check and starts with reminders off. Supply a company of at most 32 characters and one to eight fields.
+- Edit requires the exact previous values of every field. The operation stops when the values, record or owner differ.
+- Log records an already confirmed contact and advances a single step from 0 through 9. It leaves reminders unchanged. The tool checks the visible history for repeated evidence. It does not independently verify external evidence. Never use it when the CRM has already recorded the same event.
+
+Examples use fictional data. Put only one object in a plan.
+
+```json
+{"action":"create","manager":"123","company":"Demo Ltd","reviewed":true,"deduplicated":true,"fields":{"app":"Demo","website":"https://example.invalid"}}
+```
+```json
+{"action":"edit","manager":"123","company":"Demo Ltd","reviewed":true,"crm":"90001","before":{"city":""},"fields":{"city":"Tokyo"}}
+```
+```json
+{"action":"log","manager":"123","company":"Demo Ltd","reviewed":true,"crm":"90001","confirmed":true,"previous":1,"evidence":"Meeting-123","note":"Reviewed integration options"}
+```
+
+The editor supports first, last, app, website, phone, city, country, email, visits, global_rank and local_rank. Supply verified values yourself. This release has no automatic Similarweb lookup, tag editing or related-site creation.
 
 ## Run the offline demo
 
