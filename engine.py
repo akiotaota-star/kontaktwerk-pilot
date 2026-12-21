@@ -71,7 +71,11 @@ def run(mode,n,owner,case):
     os.umask(0o077)
     if mode=='create':
         from auto import create
-        return create(owner,case)
+        report('Draft creation',owner,case,'Checking record')
+        try:return create(owner,case)
+        except (Exception,SystemExit):
+            report('Draft creation',owner,case,'Check stopped',done=True,decision='HOLD — check CRM before retrying')
+            raise
     dr=work/('run-'+str(time.time_ns()));dr.mkdir();os.chdir(dr)
     os.environ.update(PILOT_ID=n,TMPDIR=str(work/'tmp'),TMP=str(work/'tmp'),TEMP=str(work/'tmp'),XDG_CACHE_HOME=str(work/'cache'))
     args=[cli,'-p','--model',model,'--effort','medium','--setting-sources','project','--strict-mcp-config','--disable-slash-commands','--no-session-persistence','--permission-mode','dontAsk','--output-format','json']

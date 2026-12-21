@@ -28,6 +28,9 @@ def create(owner,case):
         if proc and proc.poll() is None:os.killpg(proc.pid,signal.SIGTERM)
         sys.exit(130)
     signal.signal(signal.SIGTERM,stop)
+    def progress(label):
+        report('Draft creation',owner,case,label)
+        emit(label)
     def launch(args,out):
         nonlocal proc
         with open(out,'x') as f,open(out+'.err','x')as err:
@@ -39,10 +42,10 @@ def create(owner,case):
                     lines=Path('edit.audit').read_text().splitlines()
                     for l in lines[count:]:
                         _,op,a,why=json.loads(l)
-                        emit('Action blocked' if why else 'Check save' if lock.exists() else 'Match CRM fields' if op=='read_page' else 'Insert text and appointment' if op in ('computer','form_input') else 'Check record and duplicates')
+                        progress('Action blocked' if why else 'Check save' if lock.exists() else 'Match CRM fields' if op=='read_page' else 'Insert text and appointment' if op in ('computer','form_input') else 'Check record and duplicates')
                     count=len(lines)
                 time.sleep(.25)
-    emit('Sonnet is writing the draft')
+    progress('Sonnet is writing the draft')
     launch([cli,'-p','--model',model,'--effort','low','--setting-sources','project','--strict-mcp-config','--disable-slash-commands','--no-session-persistence','--permission-mode','dontAsk','--tools','','--output-format','json','--system-prompt','Write a short English partnership follow-up. Plain ASCII. Exactly two lines: subject containing CPX Research, then a short paragraph ending in one friendly question. Start the subject directly with CPX Research, no Subject: label. No greeting, person names, sign-off, links, numbers or promises. Use product or event name as requested. Keep under 45 words. No assumptions. Do not claim testing or current integration status.',cfg['brief']],'compose.json')
     d=json.loads(Path('compose.json').read_text());tokens=usage(d)
     lines=[x.strip() for x in d['result'].splitlines() if x.strip()]
@@ -70,5 +73,6 @@ Body until end:
     if not (facts['ownerMatches'] and facts['owner']==owner and facts['crm']==case and facts['contactMatches']):raise ValueError('Record match failed')
     from receipt import store_result
     store_result(facts,n,tokens,d['duration_ms']+result['duration_ms'])
+    report('Draft creation',owner,case,'Open draft verified',done=True,draft=n,followup=facts['date'],status=facts['status'],tokens=tokens,ms=d['duration_ms']+result['duration_ms'],decision='Saved without sending')
     emit('DRAFT|'+n)
     finish(facts,n,owner,case,tokens,d['duration_ms']+result['duration_ms'],'Live')
