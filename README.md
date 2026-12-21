@@ -2,6 +2,50 @@
 
 A macOS panel for reviewing CRM email drafts with local checks and Claude Code. The interface is English. The optional draft writer handles English follow-ups for previously reviewed contacts. There is no send command or scheduled worker.
 
+## Install Freefall for Claude Code Desktop
+
+Use Apple Silicon, macOS 14+, Xcode Command Line Tools, Git and native Python 3.12 with pip. For live checks, connect Claude Code and Claude in Chrome to the correct company browser profile. This is a scoped integration of [Freefall](https://github.com/walidboulanouar/freefall) 0.3.0 via stdio. It uses Freefall's MCP server and frame queue for status cards. The installer does not enable a global control agent, microphone, raw desktop feed or auto-send.
+
+Clone the public code into a trusted location. Install to a **new private directory outside the clone**. The first install fetches pinned upstream source and hash-checked dependencies. Keep the installation in its original location.
+
+```sh
+git clone https://github.com/akiotaota-star/kontaktwerk-pilot.git
+cd kontaktwerk-pilot
+python3.12 -B install.py "../Pilot Demo"
+open "../Pilot Demo/Kontaktwerk Pilot.app"
+```
+
+Open **Kontaktwerk Guide** inside the installation in Claude Desktop → Code → Local. Select Sonnet 5.5. Review the project-scoped MCP launcher when prompted. Ask Claude to use `freefall_observe`. A new demo correctly reports no fresh live check. To see the offline fixture choose Manual check → Local → Load example.
+
+### Private team setup
+
+For a separate live install create a private JSON file outside Git. Replace the illustrative values with your approved HTTPS CRM prefix, local executable and the exact manager profile. Use the numeric manager ID from the selected follow-up dropdown and the owner email from the CRM contact header. Do not include passwords, API keys, session cookies or login codes.
+
+```json
+{
+  "base": "https://crm.example.invalid/index.php?page=",
+  "claude": "/absolute/path/to/claude",
+  "browser": true,
+  "drafts": false,
+  "owner": "Example Manager",
+  "manager_id": "123",
+  "manager_email": "manager@example.invalid",
+  "record_review": false
+}
+```
+
+```sh
+python3.12 -B install.py "../Pilot Team" --config "../private.json"
+open "../Pilot Team/Kontaktwerk Pilot.app"
+```
+
+Open the matching Guide folder in Claude Code. Try “Use pilot_followup for CRM 90001. Check the owner, status and date. Read only.” Substitute a visible record on that manager's first list page. Activity shows the requested owner and ID, then the verified result or a hold. The draft field stays blank for list checks. A timestamp marks the last update. A finished check is a snapshot. The app does not poll CRM while idle.
+
+The check requires both the selected manager and an exact list link, then a matching owner email on the detail page. Missing or truncated data can cause a hold. A missing address refers only to the visible contact header. No outbound action follows. Follow-up review uses Sonnet through the Claude Code launcher and may consume additional quota. Reported tokens cover that inner check only.
+
+Keep the installation private. Operational logs and receipts live under work. Optional record_review sends browser snapshots to the configured Claude session and retains the review stream locally, which can include other contacts. Leave it off unless recording is authorized. The five-minute draft card is separate from list reviews. Use pilot_refresh only for a locally saved draft with a matching receipt. Read-only installations can use the manual live check for a known draft. See GUIDE.md for tool behavior.
+
+
 ## Run the offline demo
 
 Use macOS 14 or newer with Apple Command Line Tools, Swift and /usr/bin/python3 (3.9+). From the repository directory, choose a **new private folder outside Git**. The build is local and ad hoc signed.

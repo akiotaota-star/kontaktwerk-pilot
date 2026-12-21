@@ -26,10 +26,10 @@ subprocess.run(["swiftc","-target",os.uname().machine+"-apple-macosx14.0","-modu
 res.mkdir(parents=True)
 exe.mkdir()
 shutil.copy2(tmp/"Pilot",exe/"Pilot")
-for n in ["example.txt","settings.py","narrow.py","engine.py","auto.py","receipt.py","pilot.py","editor.py","trim.py","run.py"]:
+for n in ["example.txt","activity.py","settings.py","narrow.py","engine.py","auto.py","receipt.py","pilot.py","editor.py","trim.py","run.py"]:
     shutil.copyfile(src/n,res/n)
 (res/"private.plist").write_bytes(plistlib.dumps(config))
-(app/"Contents/Info.plist").write_bytes(plistlib.dumps(dict(CFBundleName="Kontaktwerk Pilot",CFBundleIdentifier="local.kontaktwerk.pilot",CFBundleExecutable="Pilot",CFBundlePackageType="APPL",CFBundleVersion="13",CFBundleShortVersionString="1.3",LSMinimumSystemVersion="14.0",NSHighResolutionCapable=True)))
+(app/"Contents/Info.plist").write_bytes(plistlib.dumps(dict(CFBundleName="Kontaktwerk Pilot",CFBundleIdentifier="local.kontaktwerk.pilot",CFBundleExecutable="Pilot",CFBundlePackageType="APPL",CFBundleVersion="15",CFBundleShortVersionString="1.5",LSMinimumSystemVersion="14.0",NSHighResolutionCapable=True)))
 subprocess.run(["codesign","--force","--sign","-","--timestamp=none",str(app)],check=True)
 subprocess.run(["codesign","--verify","--strict",str(app)],check=True)
 print(app)

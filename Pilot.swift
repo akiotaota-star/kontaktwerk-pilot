@@ -36,7 +36,11 @@ final class Model:ObservableObject {
         detail=(r["status"] ?? "")+" · "+manager+" · "+((r["signature"] ?? "").contains("signiert") ? "Signed in the email body" : (r["signature"] ?? ""))
         tokens=r["tokens"] ?? "–";date=r["date"] ?? "–";elapsed=r["seconds"] ?? "–"
     }
-    init(){restore("latest");if passed {mode=3}}
+    init(){
+        if settings["browser"] as? Bool == true {
+            owner=settings["owner"] as? String ?? "";crm="";draft="";mode=2
+        }
+    }
     @Published var log=[String]()
     weak var panel:Panel?
     var task:Process?
@@ -47,7 +51,7 @@ final class Model:ObservableObject {
         guard let p=panel else{return}
         let old=p.frame
         let w:CGFloat=mini ? 390:500
-        let h:CGFloat=mini ? 86:604
+        let h:CGFloat=mini ? 86:644
         p.setFrame(NSRect(x:old.maxX-w,y:old.maxY-h,width:w,height:h),display:true,animate:true)
     }
     func reset(){
@@ -87,7 +91,7 @@ final class Model:ObservableObject {
     func start(sample:Bool=false){
         if busy{return}
         reset()
-        guard !owner.isEmpty,Int(crm) != nil,Int(draft) != nil else{last="Please check record, draft and names";return}
+        guard !owner.isEmpty,Int(crm) != nil,(mode==3 || Int(draft) != nil) else{last="Please check record, draft and names";return}
         var input=""
         if sample {
             guard let u=Bundle.main.url(forResource:"example",withExtension:"txt"),let v=try? String(contentsOf:u,encoding:.utf8) else{return}
@@ -130,7 +134,65 @@ final class Model:ObservableObject {
         }
     }
 }
+struct Activity:Decodable {
+    let owner,crm,phase,kind:String
+    let at:Double
+    var draft,publisher,status,followup,decision:String?
+    var tokens,ms,step,total:Int?
+    var done:Bool?
+}
+struct Monitor:View {
+    @ObservedObject var m:Model
+    @State private var item:Activity?
+    @State private var now=Date()
+    let timer=Timer.publish(every:0.6,on:.main,in:.common).autoconnect()
+    func reload(){
+        now=Date()
+        let url=URL(fileURLWithPath:workspace+"/work/desktop18/activity.json")
+        item=(try? Data(contentsOf:url)).flatMap{try? JSONDecoder().decode(Activity.self,from:$0)}
+    }
+    func tile(_ title:String,_ value:String)->some View {
+        VStack(alignment:.leading,spacing:6){
+            Text(title).font(.caption).foregroundColor(.secondary)
+            Text(value).font(.system(size:16,weight:.semibold,design:.rounded)).lineLimit(1).minimumScaleFactor(0.65)
+        }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+    var body:some View {
+        let age=now.timeIntervalSince1970-(item?.at ?? 0)
+        let active=item != nil && item?.done != true && age>=0 && age<110
+        let held=item?.decision?.hasPrefix("HOLD")==true
+        VStack(alignment:.leading,spacing:19){
+            HStack{
+                Circle().fill(active ? Color.green : held ? Color.orange : Color.gray).frame(width:9,height:9)
+                Text(active ? "LIVE ACTIVITY" : item == nil ? "WAITING FOR CLAUDE" : item?.done == true ? "LAST CHECK" : "NO RECENT UPDATE").font(.caption.bold()).tracking(1)
+                Spacer()
+                if let a=item {Text(Date(timeIntervalSince1970:a.at),format:.dateTime.day().month().hour().minute().second()).font(.caption.monospacedDigit())}
+            }
+            HStack{tile("Account manager",item?.owner ?? "—");tile("CRM record",item?.crm ?? "—");tile("Draft",item?.draft.map{"#"+$0} ?? "—")}
+            VStack(alignment:.leading,spacing:12){
+                Text(item?.publisher ?? item?.kind ?? "Follow a review").font(.title2.bold()).lineLimit(1)
+                Text(item?.phase ?? "Start a live check in Claude Code or Pilot.").font(.callout)
+                if active {ProgressView(value:Double(item?.step ?? 0),total:Double(item?.total ?? 8)).tint(teal)}
+                if let note=item?.decision {Text(note).font(.callout.bold()).foregroundColor(held ? Color(red:0.58,green:0.26,blue:0) : teal)}
+                Divider()
+                HStack{tile("CRM status",item?.status ?? "—");tile("Follow-up",item?.followup ?? "—")}
+            }.padding(17).frame(maxWidth:.infinity,alignment:.leading).background(teal.opacity(0.08)).cornerRadius(14)
+            HStack{tile("Tokens incl. cache",item?.tokens?.formatted() ?? "—");tile("Model time",item?.ms.map{String(format:"%.1f s",Double($0)/1000)} ?? "—")}
+            Spacer(minLength:0)
+            HStack{
+                Text("Updates during checks only").font(.caption).foregroundColor(.secondary)
+                Spacer()
+                if let a=item,Int(a.crm) != nil,settings["browser"] as? Bool == true {
+                    Button("Open record ↗"){if let u=URL(string:endpoint+"crm-details-new&id="+a.crm){NSWorkspace.shared.open(u)}}
+                }
+            }
+        }.onReceive(timer){_ in reload()}.onAppear{reload()}
+    }
+}
+
+
 struct Desk:View {
+    @State private var tracking=settings["guide"] as? Bool == true && !CommandLine.arguments.contains("--sample") && !CommandLine.arguments.contains("--live-test")
     @ObservedObject var m:Model
     func metric(_ key:String,_ val:String)->some View {
         VStack(alignment:.leading,spacing:4){Text(key).font(.caption).foregroundColor(.secondary);Text(val).font(.system(size:15,weight:.semibold,design:.rounded)).monospacedDigit()}.frame(maxWidth:.infinity,alignment:.leading)
@@ -143,7 +205,7 @@ struct Desk:View {
             HStack(spacing:12){
                 Image(systemName:"scope").font(.title2).foregroundColor(.mint)
                 VStack(alignment:.leading,spacing:3){
-                    Text(m.mini ? m.last : "Kontaktwerk  /  Pilot").font(.headline).lineLimit(1)
+                    Text(m.mini ? (tracking ? "Activity monitor" : m.last) : "Kontaktwerk  /  Pilot").font(.headline).lineLimit(1)
                     Text(m.mini ? m.source : "SONNET 5.5    ·    SENDING LOCKED").font(.system(size:10,weight:.medium)).tracking(1).foregroundColor(.mint)
                 }
                 Spacer()
@@ -152,13 +214,19 @@ struct Desk:View {
                 Button(action:{m.cancel();NSApp.terminate(nil)}){Image(systemName:"xmark")}.buttonStyle(.plain)
             }.padding(.horizontal,22).frame(height:m.mini ? 86:76).foregroundColor(.white).background(navy)
             if !m.mini{
-                VStack(alignment:.leading,spacing:16){
+                VStack(alignment:.leading,spacing:14){
+                    if settings["guide"] as? Bool == true {
+                        Picker("",selection:$tracking){Text("Activity").tag(true);Text("Manual check").tag(false)}.pickerStyle(.segmented).labelsHidden().disabled(m.busy)
+                    }
+                    if tracking { Monitor(m:m) } else {
                     HStack {field("Owner",$m.owner);field("CRM record",$m.crm);if m.mode != 3 {field("Draft",$m.draft)}}.disabled(m.busy)
-                    Picker("",selection:$m.mode){Text("Local").tag(0);Text("Compact").tag(1);Text("Live in CPX").tag(2);Text("Draft").tag(3)}.labelsHidden().pickerStyle(.segmented).disabled(m.busy).onChange(of:m.mode){_,_ in if !m.busy{m.reset();if m.mode==3 {m.last="Case check";m.detail=m.locked ? "Further save attempts are blocked." : "Check case profile, address, history and duplicates.";if Int(m.crm) != nil {m.restore("result-"+m.crm)}}}}
-                    Text(["Check copied CPX page text on this Mac. No model request.","Send only selected fields of the copied page text to Sonnet. No address and no email text.","Sonnet opens the draft via Claude in Chrome. The app blocks clicks, input and sending.","English follow-ups for reviewed records. One draft per record. No change to contact level."][m.mode]).font(.callout).foregroundColor(.secondary).frame(height:40,alignment:.topLeading)
+                    Picker("",selection:$m.mode){Text("Local").tag(0);Text("Compact").tag(1);Text("Live in CPX").tag(2);if settings["drafts"] as? Bool == true {Text("Draft").tag(3)}}.labelsHidden().pickerStyle(.segmented).disabled(m.busy).onChange(of:m.mode){_,_ in if !m.busy{m.reset();if m.mode==3 {m.last="Case check";m.detail=m.locked ? "Further save attempts are blocked." : "Check case profile, address, history and duplicates.";if Int(m.crm) != nil {m.restore("result-"+m.crm)}}}}
+                    Text(["Check copied CPX page text on this Mac. No model request.","Send only selected fields of the copied page text to Sonnet. No address and no email text.","Sonnet checks the draft in read-only mode. Freefall Guide shows the latest successful live check for five minutes.","English follow-ups for reviewed records. One draft per record. No change to contact level."][m.mode]).font(.callout).foregroundColor(.secondary).frame(height:40,alignment:.topLeading)
                     HStack{
                         if m.mode==3 && m.locked && !m.busy {Text(m.passed ? "Saved" : "Locked").font(.callout).foregroundColor(teal)} else {Button(m.busy ? "Running …":(m.mode==3 ? "Save draft":"Check now")){m.start()}.controlSize(.large).buttonStyle(.borderedProminent).tint(teal).disabled(m.busy)}
-                        Button("Load example"){m.start(sample:true)}.disabled(m.busy)
+                        if settings["guide"] as? Bool == true && m.mode == 2 {
+                            Button("Freefall Guide"){m.mode=2;m.start()}.disabled(m.busy).help("Check this draft live and share a minimal review card with the local Claude Code project for five minutes.")
+                        } else {Button("Load example"){m.start(sample:true)}.disabled(m.busy)}
                         Spacer()
                         if settings["browser"] as? Bool == true && (m.mode != 3 || m.passed) {Button("Open CRM ↗"){if Int(m.draft) != nil,let u=URL(string:endpoint+"crm-drafts&id="+m.draft){NSWorkspace.shared.open(u)}}.disabled(m.busy)}
                     }
@@ -178,16 +246,17 @@ struct Desk:View {
                         TextField("“Local”, “Compact”, “Live” or “Stop”",text:$m.query).onSubmit{m.command()}.textFieldStyle(.roundedBorder)
                         Button("Run"){m.command()}
                     }
-                    Text("Type or dictate with macOS  ·  Esc stops the check").font(.caption).foregroundColor(.secondary)
+                    Text("Manual inputs   ·   Esc stops the check").font(.caption).foregroundColor(.secondary)
+                    }
                 }.padding(22)
             }
-        }.frame(width:m.mini ? 390:500,height:m.mini ? 86:604,alignment:.top).background(Color.white).foregroundColor(navy).preferredColorScheme(.light)
+        }.frame(width:m.mini ? 390:500,height:m.mini ? 86:644,alignment:.top).background(Color.white).foregroundColor(navy).preferredColorScheme(.light)
     }
 }
 let app=NSApplication.shared
 app.setActivationPolicy(.regular)
 let m=Model()
-let p=Panel(contentRect:NSRect(x:0,y:0,width:500,height:604),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+let p=Panel(contentRect:NSRect(x:0,y:0,width:500,height:644),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
 m.panel=p;p.isFloatingPanel=true;p.level = .floating;p.isMovableByWindowBackground=true
 p.title="Kontaktwerk Pilot";p.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary]
 p.isOpaque=false;p.backgroundColor = .clear;p.hasShadow=true
