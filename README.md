@@ -1,4 +1,4 @@
-# Kontaktwerk Pilot 2.0
+# Kontaktwerk Pilot 2.1
 
 A macOS panel for reviewing CRM email drafts with local checks and Claude Code. The interface is English. The optional draft writer handles English follow-ups for previously reviewed contacts. There is no send command or scheduled worker.
 
@@ -15,7 +15,7 @@ python3.12 -B install.py "../Pilot Demo"
 open "../Pilot Demo/Kontaktwerk Pilot.app"
 ```
 
-Open **Kontaktwerk Guide** inside the installation in Claude Desktop → Code → Local. Use Sonnet (automatic version). Review the project-scoped MCP launcher when prompted. Ask Claude to use `freefall_observe`. A new demo correctly reports no fresh live check. To see the offline fixture choose Manual check → Local → Load example.
+Open **Kontaktwerk Guide** inside the installation in Claude Desktop → Code → Local. Use the Sonnet ID in project settings. Review the project-scoped MCP launcher when prompted. Ask Claude to use `freefall_observe`. A new demo correctly reports no fresh live check. To see the offline fixture choose Manual check → Local → Load example.
 
 ### Private team setup
 
@@ -59,6 +59,12 @@ For a Claude Code run, the operator can instead create a private file `work/desk
 ```
 
 Ask Claude to run `pilot_contact` once with key `DemoRun001` within 30 minutes. Use either the button or the tool for one test. Each key is consumed once. If a browser action fails, check the last saved record and history before proceeding. An interrupted save can have succeeded. Never start a second test to repair the first. To stop further actions, place a file called STOP inside the active work/desktop18/contact-KEY directory. This cannot cancel a save already in flight.
+
+To resume an interrupted simulation, inspect its exact record and count its saved simulation notes first. With a fresh approval key, supply the original run key, saved CRM ID and verified stage (0, 1 or 2). The tool checks the original creation receipt, manager, test name and live history. It cannot create another record in this mode.
+
+```json
+{"action":"resume_test","original":"DemoRun001","crm":"90001","stage":1}
+```
 
 Local activity, page evidence and Claude streams may contain private CRM data. Limit access and retain only as needed. Browser actions are restricted to a new tab and the next expected operation. The JavaScript fallback selects a visible No option and verifies the form values. No generic JavaScript command is available through the Guide.
 
@@ -107,7 +113,7 @@ Choose **Load example**. The synthetic example has owner Demo, case 90001 and dr
 | Live in CPX | Read the selected draft through Claude in Chrome | Private configuration required |
 | Draft | Compose an English follow-up, check the case and open drafts, save once and read back | Private configuration and reviewed profile required |
 
-For a compact test, sign into Claude Code and ensure the `claude` executable is on PATH **when building**. Copy example.txt to the clipboard, select Compact and click Check now. Pilot requests `--model sonnet` on each new run. Claude Code resolves this rolling alias for your account and provider. Keep Claude Code current and restart older sessions after an upgrade. No automatic fallback to Haiku or Opus is configured. The Activity panel shows the verified model ID after a successful check. Claude usage and billing depend on the local account. There is no Codex runtime or OpenAI API client. Switching modes does not start a batch.
+For a compact test, sign into Claude Code and ensure the `claude` executable is on PATH **when building**. Copy example.txt to the clipboard, select Compact and click Check now. Pilot starts on Sonnet 5.6. At the first model run each day, each installation checks Anthropic's official [model catalog](https://platform.claude.com/docs/en/models/overview.md) for a newer stable Sonnet ID. One short tool-free Claude request tests a newer candidate against the local account. This probe uses quota. The app advances only if the canonical ID matches. A failed check keeps the last selected version and retries after one hour on demand. No background job runs. The managed Guide project picks up changes in a new session. Separate installations must upgrade Pilot once to enable these checks. Keep Claude Code current and restart older sessions after an upgrade. No automatic fallback to Haiku or Opus is configured. The Activity panel shows the verified model ID after a successful check. Claude usage and billing depend on the local account. There is no Codex runtime or OpenAI API client. Switching modes does not start a batch.
 
 ## Private deployment
 

@@ -1,3 +1,4 @@
+from sonnet import resolve
 from engine import *
 home=root/'work/auto18'
 def fingerprint(s):
@@ -46,7 +47,7 @@ def create(owner,case):
                     count=len(lines)
                 time.sleep(.25)
     progress('Sonnet is writing the draft')
-    launch([cli,'-p','--model',model,'--effort','low','--setting-sources','project','--strict-mcp-config','--disable-slash-commands','--no-session-persistence','--permission-mode','dontAsk','--tools','','--output-format','json','--system-prompt','Write a short English partnership follow-up. Plain ASCII. Exactly two lines: subject containing CPX Research, then a short paragraph ending in one friendly question. Start the subject directly with CPX Research, no Subject: label. No greeting, person names, sign-off, links, numbers or promises. Use product or event name as requested. Keep under 45 words. No assumptions. Do not claim testing or current integration status.',cfg['brief']],'compose.json')
+    launch([cli,'-p','--model',resolve(),'--effort','low','--setting-sources','project','--strict-mcp-config','--disable-slash-commands','--no-session-persistence','--permission-mode','dontAsk','--tools','','--output-format','json','--system-prompt','Write a short English partnership follow-up. Plain ASCII. Exactly two lines: subject containing CPX Research, then a short paragraph ending in one friendly question. Start the subject directly with CPX Research, no Subject: label. No greeting, person names, sign-off, links, numbers or promises. Use product or event name as requested. Keep under 45 words. No assumptions. Do not claim testing or current integration status.',cfg['brief']],'compose.json')
     d=json.loads(Path('compose.json').read_text());tokens=usage(d)
     lines=[x.strip() for x in d['result'].splitlines() if x.strip()]
     if len(lines)!=2:raise ValueError('Check text structure')

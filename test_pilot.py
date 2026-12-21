@@ -34,11 +34,11 @@ class Offline(unittest.TestCase):
         self.assertNotEqual(fingerprint('CRM #1\nHistory\nA'),fingerprint('CRM #1\nHistory\nB'))
     def test_model(self):
         with self.assertRaises(ValueError):usage({'modelUsage':{'other':{}}})
-        self.assertEqual(usage({'modelUsage':{'claude-sonnet-5-5':dict(inputTokens=2,outputTokens=3,cacheCreationInputTokens=4,cacheReadInputTokens=5)}}),14)
+        self.assertEqual(usage({'modelUsage':{'claude-sonnet-5-6':dict(inputTokens=2,outputTokens=3,cacheCreationInputTokens=4,cacheReadInputTokens=5)}}),14)
     def test_sonnet_rollover(self):
         import sonnet
-        self.assertEqual(sonnet.model,'sonnet')
-        for name in ('claude-sonnet-5-5','claude-sonnet-6','claude-sonnet-7-2-20300101'):
+        self.assertEqual(sonnet.model,'claude-sonnet-5-6')
+        for name in ('claude-sonnet-5-6','claude-sonnet-6','claude-sonnet-7-2-20300101'):
             self.assertEqual(sonnet.measured({'modelUsage':{name:{}}})[0],name)
             sonnet.verify_actions([{'type':'assistant','message':{'model':name}}])
     def test_no_other_family(self):
@@ -66,4 +66,37 @@ class Offline(unittest.TestCase):
         self.assertEqual(allowed|denied,{narrow.PREFIX+t for t in narrow.CATALOG})
         for tool in ('javascript_tool','browser_batch','file_upload'):
             self.assertIn(narrow.PREFIX+tool,denied)
+    def test_manager_update(self):
+        import sonnet,settings,json,tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        row='| Claude API ID | '+chr(96)+'claude-sonnet-5-10'+chr(96)+' |'
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(settings.config,workspace=tmp,external=False), patch.object(sonnet.subprocess,'check_output',return_value=row) as catalog, patch.object(sonnet,'probe',return_value=True) as probe:
+            guide=Path(tmp)/'Kontaktwerk Guide/.claude/settings.json'
+            guide.parent.mkdir(parents=True)
+            guide.write_text(json.dumps(dict(model='sonnet',other=True)))
+            self.assertEqual(sonnet.resolve(),'claude-sonnet-5-10')
+            self.assertEqual(sonnet.resolve(),'claude-sonnet-5-10')
+            self.assertEqual(json.loads(guide.read_text()),dict(model='claude-sonnet-5-10',other=True))
+            catalog.assert_called_once()
+            probe.assert_called_once()
+            cache=Path(tmp)/'work/desktop18/sonnet-version.json'
+            data=json.loads(cache.read_text())
+            data['at']=0
+            cache.write_text(json.dumps(data))
+            catalog.return_value=row.replace('5-10','5-5')
+            self.assertEqual(sonnet.resolve(),'claude-sonnet-5-10')
+            cache.unlink()
+            catalog.return_value=row
+            probe.return_value=False
+            self.assertEqual(sonnet.resolve(),'claude-sonnet-5-6')
+    def test_untrusted_or_unavailable(self):
+        import sonnet,settings,tempfile
+        from unittest.mock import patch
+        for response in ['not a catalog','| Claude API ID | '+chr(96)+'claude-opus-6'+chr(96),'| Claude API ID | '+chr(96)+'claude-sonnet-6-preview'+chr(96)]:
+            with tempfile.TemporaryDirectory() as tmp, patch.dict(settings.config,workspace=tmp,external=False), patch.object(sonnet.subprocess,'check_output',return_value=response), patch.object(sonnet,'probe') as probe:
+                self.assertEqual(sonnet.resolve(),'claude-sonnet-5-6')
+                probe.assert_not_called()
+        with self.assertRaises(ValueError):sonnet.verify_actions([dict(type='assistant',message=dict(model='claude-sonnet-5-5'))])
+
 if __name__=='__main__':unittest.main()

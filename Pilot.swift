@@ -184,7 +184,7 @@ struct Monitor:View {
         VStack(alignment:.leading,spacing:19){
             HStack{
                 Circle().fill(active ? Color.green : held ? Color.orange : Color.gray).frame(width:9,height:9)
-                Text(active ? "PILOT 2.0   /   LIVE" : item == nil ? "WAITING FOR CLAUDE" : item?.done == true ? "LAST CHECK" : "NO RECENT UPDATE").font(.caption.bold()).tracking(1)
+                Text(active ? "PILOT 2.1   /   LIVE" : item == nil ? "WAITING FOR CLAUDE" : item?.done == true ? "LAST CHECK" : "NO RECENT UPDATE").font(.caption.bold()).tracking(1)
                 Spacer()
                 if let a=item {Text(Date(timeIntervalSince1970:a.at),format:.dateTime.day().month().hour().minute().second()).font(.caption.monospacedDigit())}
             }

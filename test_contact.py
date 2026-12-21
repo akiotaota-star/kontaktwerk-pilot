@@ -85,3 +85,23 @@ class Contact(unittest.TestCase):
         s=initial(p,enabled,'Demo1234')
         self.assertEqual(s['mode'],'inspect')
         with self.assertRaises(ValueError):initial(dict(p,before={}),enabled,'Demo1234')
+
+class Resume(unittest.TestCase):
+    def test_receipt_scope(self):
+        import json,tempfile
+        from pathlib import Path
+        from lifecycle import resume_test
+        s=test_case()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            old=root/('contact-'+s['key'])
+            old.mkdir()
+            (old/'commit-2').touch()
+            (old/'state.json').write_text(json.dumps(s))
+            approval=dict(action='resume_test',original=s['key'],crm=s['crm'],stage=1)
+            resumed=resume_test(root,C,approval)
+            self.assertEqual(resumed['mode'],'detail')
+            self.assertEqual(resumed['queue'][1][1]['url'],detail(s))
+            for change in (dict(crm='12346'),dict(stage=3),dict(original='../bad')):
+                with self.assertRaises(ValueError):resume_test(root,C,dict(approval,**change))
+            with self.assertRaises(ValueError):resume_test(root,dict(C,manager_id='77'),approval)
